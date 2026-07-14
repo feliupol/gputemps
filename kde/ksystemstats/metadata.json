@@ -1,0 +1,9 @@
+{
+    "KPlugin": {
+        "Id": "ksystemstats_plugin_gputemps",
+        "Name": "GPU Temperatures",
+        "Description": "Expose gputemps daemon readings to Plasma System Monitor",
+        "Version": "0.1"
+    },
+    "X-KDE-PluginInfo-Name": "ksystemstats_plugin_gputemps"
+}
