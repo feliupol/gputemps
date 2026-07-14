@@ -1,3 +1,8 @@
 {
+    "KPlugin": {
+        "Id": "gputemps",
+        "Name": "GPU Temperatures",
+        "Description": "Expose gputemps daemon readings to Plasma System Monitor"
+    },
     "providername": "gputemps"
 }
