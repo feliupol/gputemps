@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QAtomicInt>
 #include <QHash>
 #include <QJsonValue>
 
@@ -30,5 +31,8 @@ private:
 
     KSysGuard::SensorContainer m_container;
     QHash<int, GpuSensors> m_sensors;
-    bool m_updating = false;
+    // Atomic so the guard in update() is safe even if ksystemstats ever
+    // calls it reentrantly or from another thread, not just single-threaded
+    // reentrancy (see update()).
+    QAtomicInt m_updating{0};
 };

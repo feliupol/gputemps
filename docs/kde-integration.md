@@ -42,3 +42,13 @@ temperature** in Celsius.
 - Inspect failures with `journalctl -u gputempsd.service -b`.
 - The plugin has a 200 ms D-Bus timeout. When the service is starting, System
   Monitor may show no value until its next refresh.
+- Every `ksystemstats` restart logs one cluster of `"gpu0" ... already
+  contains ...` warnings (`journalctl --user -u plasma-ksystemstats`).
+  Confirmed via instrumentation this is not a race in this plugin: it fires
+  on the very first-ever registration of a brand-new, empty `SensorObject`,
+  on a single thread, before this plugin has ever registered anything
+  before. It reflects state `ksystemstats` itself already holds (its
+  own sensor-metadata cache, kept across restarts so `allSensors()` can
+  answer instantly) colliding with this plugin's first registration.
+  Cosmetic only -- reported temperatures are correct regardless (verify
+  with the `busctl` command above).

@@ -29,12 +29,16 @@ GpuTempsPlugin::GpuTempsPlugin(QObject *parent, const QVariantList &args)
 
 void GpuTempsPlugin::update()
 {
-    // interface.call() blocks by pumping the event loop, which lets ksystemstats'
-    // own poll timer re-enter update() before this call returns and register
-    // "gpu0" twice. Guard against that reentrancy.
-    if (m_updating)
+    // Guards against a blocking QDBusInterface::call() being re-entered by
+    // ksystemstats before it returns. Note: this is NOT what causes the
+    // "gpu0 already contains..." warning some ksystemstats versions log on
+    // every restart -- that collision happens on this plugin's very first
+    // ever registration, against state ksystemstats itself already holds
+    // (its own sensor-metadata cache, not a second call from us). It is
+    // harmless and does not affect reported values; see
+    // docs/kde-integration.md Troubleshooting.
+    if (!m_updating.testAndSetAcquire(0, 1))
         return;
-    m_updating = true;
 
     QDBusInterface interface(
         QString::fromLatin1(kBusName),
@@ -66,7 +70,7 @@ void GpuTempsPlugin::update()
         }
     }
 
-    m_updating = false;
+    m_updating.storeRelease(0);
 }
 
 GpuTempsPlugin::GpuSensors &GpuTempsPlugin::sensorsForGpu(int index)
