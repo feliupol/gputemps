@@ -29,6 +29,13 @@ GpuTempsPlugin::GpuTempsPlugin(QObject *parent, const QVariantList &args)
 
 void GpuTempsPlugin::update()
 {
+    // interface.call() blocks by pumping the event loop, which lets ksystemstats'
+    // own poll timer re-enter update() before this call returns and register
+    // "gpu0" twice. Guard against that reentrancy.
+    if (m_updating)
+        return;
+    m_updating = true;
+
     QDBusInterface interface(
         QString::fromLatin1(kBusName),
         QString::fromLatin1(kObjectPath),
@@ -38,28 +45,28 @@ void GpuTempsPlugin::update()
     interface.setTimeout(kBusTimeoutMs);
 
     const QDBusReply<QString> reply = interface.call(QStringLiteral("GetLatest"));
-    if (!reply.isValid())
-        return;
+    if (reply.isValid()) {
+        const QJsonDocument document = QJsonDocument::fromJson(reply.value().toUtf8());
+        if (document.isObject()) {
+            const QJsonArray gpus = document.object().value(QStringLiteral("gpus")).toArray();
+            for (const QJsonValue &gpu_value : gpus) {
+                if (!gpu_value.isObject())
+                    continue;
 
-    const QJsonDocument document = QJsonDocument::fromJson(reply.value().toUtf8());
-    if (!document.isObject())
-        return;
+                const QJsonObject gpu = gpu_value.toObject();
+                const QJsonValue index_value = gpu.value(QStringLiteral("index"));
+                if (!index_value.isDouble())
+                    continue;
 
-    const QJsonArray gpus = document.object().value(QStringLiteral("gpus")).toArray();
-    for (const QJsonValue &gpu_value : gpus) {
-        if (!gpu_value.isObject())
-            continue;
-
-        const QJsonObject gpu = gpu_value.toObject();
-        const QJsonValue index_value = gpu.value(QStringLiteral("index"));
-        if (!index_value.isDouble())
-            continue;
-
-        GpuSensors &sensors = sensorsForGpu(index_value.toInt());
-        updateTemperature(sensors.core, gpu.value(QStringLiteral("core")));
-        updateTemperature(sensors.junction, gpu.value(QStringLiteral("junction")));
-        updateTemperature(sensors.vram, gpu.value(QStringLiteral("vram")));
+                GpuSensors &sensors = sensorsForGpu(index_value.toInt());
+                updateTemperature(sensors.core, gpu.value(QStringLiteral("core")));
+                updateTemperature(sensors.junction, gpu.value(QStringLiteral("junction")));
+                updateTemperature(sensors.vram, gpu.value(QStringLiteral("vram")));
+            }
+        }
     }
+
+    m_updating = false;
 }
 
 GpuTempsPlugin::GpuSensors &GpuTempsPlugin::sensorsForGpu(int index)

@@ -30,4 +30,5 @@ private:
 
     KSysGuard::SensorContainer m_container;
     QHash<int, GpuSensors> m_sensors;
+    bool m_updating = false;
 };
