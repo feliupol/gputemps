@@ -6,8 +6,8 @@
   starts the raw PCI-memory collector.
 - The Plasma plugin runs in the user session. It calls the daemon's read-only
   `GetLatest` D-Bus method and accepts only numeric temperature values.
-- The D-Bus policy permits unprivileged users to call only `GetLatest`; it
-  grants no hardware-control methods.
+- The D-Bus policy permits unprivileged users to introspect the service and
+  call only `GetLatest`; it grants no hardware-control methods or properties.
 
 ## Build and install
 
